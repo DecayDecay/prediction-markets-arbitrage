@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Space Grey цветовая схема */
+    --background: 220 13% 18%; /* Space Grey фон */
+    --foreground: 220 9% 90%; /* Светлый текст */
+    --card: 220 13% 22%; /* Карточки немного светлее */
+    --card-foreground: 220 9% 90%;
+    --popover: 220 13% 22%;
+    --popover-foreground: 220 9% 90%;
+    --primary: 220 13% 45%; /* Space Grey акцент */
+    --primary-foreground: 220 9% 90%;
+    --secondary: 220 13% 30%;
+    --secondary-foreground: 220 9% 90%;
+    --muted: 220 13% 25%;
+    --muted-foreground: 220 9% 70%;
+    --accent: 220 13% 35%;
+    --accent-foreground: 220 9% 90%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 220 13% 30%;
+    --input: 220 13% 25%;
+    --ring: 220 13% 45%;
+    --radius: 0.75rem; /* Увеличиваем радиус закругления */
+  }
+
+  .dark {
+    --background: 220 13% 18%;
+    --foreground: 220 9% 90%;
+    --card: 220 13% 22%;
+    --card-foreground: 220 9% 90%;
+    --popover: 220 13% 22%;
+    --popover-foreground: 220 9% 90%;
+    --primary: 220 13% 45%;
+    --primary-foreground: 220 9% 90%;
+    --secondary: 220 13% 30%;
+    --secondary-foreground: 220 9% 90%;
+    --muted: 220 13% 25%;
+    --muted-foreground: 220 9% 70%;
+    --accent: 220 13% 35%;
+    --accent-foreground: 220 9% 90%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 220 13% 30%;
+    --input: 220 13% 25%;
+    --ring: 220 13% 45%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  
+  /* Закругление для всех кнопок */
+  button {
+    @apply rounded-full;
+  }
+  
+  /* Закругление для карточек */
+  [class*="card"] {
+    @apply rounded-xl;
+  }
+}
+
+

@@ -1,0 +1,152 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Event {
+  id              String   @id @default(cuid())
+  platform        String   // "polymarket" | "opinion"
+  eventId         String   // ID события на платформе
+  title           String
+  description     String?
+  yesPrice        Float    // Цена Yes (0-1)
+  noPrice         Float    // Цена No (0-1)
+  volume24h       Float    // Объем за 24ч в USD
+  liquidity       Float    // Ликвидность в USD
+  endDate         DateTime? // Дата закрытия маркета
+  resolutionDate  DateTime? // Дата резолюции
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  // Relations
+  arbitrageAsA    ArbitrageOpportunity[] @relation("EventA")
+  arbitrageAsB    ArbitrageOpportunity[] @relation("EventB")
+  
+  @@unique([platform, eventId])
+  @@index([platform])
+  @@index([resolutionDate])
+  @@index([volume24h])
+}
+
+model ArbitrageOpportunity {
+  id                String   @id @default(cuid())
+  eventAId          String
+  eventBId          String
+  eventA            Event    @relation("EventA", fields: [eventAId], references: [id], onDelete: Cascade)
+  eventB            Event    @relation("EventB", fields: [eventBId], references: [id], onDelete: Cascade)
+  similarityScore   Float    // Схожесть событий (0-1)
+  probabilityDiff   Float    // Разница вероятностей в %
+  profitMargin      Float    // Маржа прибыли в %
+  stakeA            Float?   // Рекомендуемая ставка на событие A
+  stakeB            Float?   // Рекомендуемая ставка на событие B
+  totalStake        Float    @default(100) // Общая сумма ставки
+  guaranteedProfit  Float?   // Гарантированная прибыль
+  status            String   @default("active") // "active" | "expired" | "resolved"
+  detectedAt        DateTime @default(now())
+  expiresAt         DateTime?
+  
+  @@unique([eventAId, eventBId])
+  @@index([similarityScore])
+  @@index([probabilityDiff])
+  @@index([status])
+  @@index([detectedAt])
+}
+
+model ScrapeLog {
+  id          String   @id @default(cuid())
+  platform    String
+  status      String   // "success" | "error"
+  eventsFound Int      @default(0)
+  error       String?
+  duration    Int      // В миллисекундах
+  createdAt   DateTime @default(now())
+  
+  @@index([platform, createdAt])
+}
+
+model AppLog {
+  id        String   @id @default(cuid())
+  level     String   // "info" | "warn" | "error" | "success"
+  message   String
+  platform  String?
+  metadata  String?  // JSON string
+  createdAt DateTime @default(now())
+  
+  @@index([createdAt])
+  @@index([level])
+  @@index([platform])
+}
+
+model AlertRule {
+  id                String   @id @default(cuid())
+  name              String   // Название правила
+  enabled           Boolean  @default(true)
+  
+  // Фильтры по событиям
+  keywords          String?  // Ключевые слова (через запятую)
+  minPrice          Float?   // Минимальная цена Yes
+  maxPrice          Float?   // Максимальная цена Yes
+  minVolume         Float?   // Минимальный объем
+  priceChangeThreshold Float? // Порог изменения цены (%)
+  
+  // Категории (спорт, крипто и т.д.)
+  categories        String?  // JSON массив категорий
+  
+  // Уведомления
+  telegramChatId    String?  // Telegram Chat ID
+  email             String?  // Email для уведомлений
+  inApp             Boolean  @default(true) // In-app уведомления
+  
+  // Мониторинг
+  platforms         String   @default("polymarket,opinion") // Платформы для мониторинга
+  checkInterval     Int      @default(10) // Интервал проверки в секундах
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  // Relations
+  alerts            Alert[]
+  
+  @@index([enabled])
+  @@index([createdAt])
+}
+
+model Alert {
+  id                String   @id @default(cuid())
+  alertRuleId       String
+  alertRule         AlertRule @relation(fields: [alertRuleId], references: [id], onDelete: Cascade)
+  
+  eventId           String?  // ID события из Event таблицы
+  platform          String   // "polymarket" | "opinion"
+  eventTitle        String
+  eventUrl          String?  // URL события
+  
+  // Данные на момент алерта
+  yesPrice          Float
+  noPrice           Float
+  volume24h         Float
+  priceChange       Float?   // Изменение цены в %
+  
+  // Тип алерта
+  alertType         String   // "new_event" | "price_change" | "volume_spike" | "keyword_match"
+  
+  // Статус отправки
+  telegramSent      Boolean  @default(false)
+  emailSent         Boolean  @default(false)
+  inAppSent         Boolean  @default(true)
+  
+  createdAt         DateTime @default(now())
+  
+  @@index([alertRuleId])
+  @@index([createdAt])
+  @@index([platform])
+  @@index([alertType])
+}
+
